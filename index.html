@@ -142,6 +142,16 @@ body.tv header:hover nav,body.tv header:hover #tvbtn{opacity:1}
 #sfxbtn,#musbtn{background:none;border:2px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:700;min-height:44px}
 body.tv header #sfxbtn,body.tv header #musbtn{opacity:0;transition:opacity .3s}
 body.tv header:hover #sfxbtn,body.tv header:hover #musbtn{opacity:1}
+#virada{position:fixed;left:0;right:0;top:50%;z-index:55;transform:translateY(-50%);background:var(--c);color:#fff;text-align:center;padding:3vh 4vw;box-shadow:0 0 0 6px #fff,0 30px 90px #000c;text-shadow:0 4px 16px #0009;pointer-events:none}
+#virada b{display:block;font:400 120px/1 Anton,sans-serif;font-size:clamp(56px,11vw,200px);letter-spacing:.02em}
+#virada span{display:flex;align-items:center;justify-content:center;gap:1.4vw;font:700 34px/1.2 Barlow,sans-serif;font-size:clamp(18px,2.8vw,52px)}
+#virada span svg{width:clamp(40px,5vw,96px);height:auto}
+#virada.on{animation:vin .5s cubic-bezier(.2,.9,.3,1.3) both}
+#virada.on b{animation:shake .12s 6 .45s}
+#virada.off{animation:vout .5s ease-in both}
+@keyframes vin{0%{transform:translateY(-50%) scaleY(0) skewX(-12deg)}100%{transform:translateY(-50%)}}
+@keyframes vout{100%{transform:translateY(-50%) scaleY(0);opacity:0}}
+@keyframes shake{25%{transform:translateX(-8px) rotate(-1deg)}75%{transform:translateX(8px) rotate(1deg)}}
 #snd{position:fixed;right:20px;bottom:20px;z-index:70;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:14px 22px;font:700 18px Barlow,sans-serif;min-height:52px;box-shadow:0 8px 30px #000a;cursor:pointer;animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.06)}}
 </style>
@@ -162,6 +172,7 @@ body.tv header:hover #sfxbtn,body.tv header:hover #musbtn{opacity:1}
   <div id="rank"></div>
   <div id="feed"></div>
 </main>
+<div id="virada" hidden></div>
 <button id="snd" type="button" hidden>Ativar som</button>
 <div id="champ" hidden><div class="spot"></div><canvas id="conf"></canvas>
   <div id="chx"><div id="chi"></div><div id="chl"></div></div>
@@ -382,11 +393,25 @@ async function runQueue(){
   const p=queue[0];
   try{ await play(p); }catch(e){}
   queue.shift();
+  const before=shown.length?ranking(shown):null;
   shown=provas.filter(x=>queue.map(q=>q.id).indexOf(x.id)<0);
-  renderPlacar(); SFX.blip(); duck(false);
+  const after=ranking(shown);
+  renderPlacar(); SFX.blip();
+  const lb=before&&before[0].pts>0&&before[1].pts!==before[0].pts?before[0].t.id:null;
+  const la=after[0].pts>0&&after[1].pts!==after[0].pts?after[0].t.id:null;
+  if(la&&la!==lb){ await virada(after[0].t,!lb); }
+  else { const up=after.find(x=>{ const o=before&&before.find(y=>y.t.id===x.t.id); return o&&x.pos<o.pos; }); if(up) SFX.horn([.15]); }
+  duck(false);
   await wait(1600);
   busy=false;
   if(queue.length) runQueue(); else render();
+}
+async function virada(t,first){
+  const v=$('virada'); v.style.setProperty('--c',t.c);
+  v.innerHTML=`<b>${first?'NOVO LÍDER!':'VIRADA!'}</b><span>${ICON[t.id]}${esc(t.nome)} assume a liderança</span>`;
+  v.hidden=false; v.className=''; void v.offsetWidth; v.className='on';
+  SFX.siren(); SFX.horn([.15,.15,.15,.7]); SFX.roar(3);
+  await wait(3200); v.className='off'; await wait(500); v.hidden=true;
 }
 async function play(p){
   const cine=$('cine'), view=$('v-placar');
@@ -395,14 +420,14 @@ async function play(p){
     return `<div class="cr${r.pos===1?' p1':''}" style="--c:${t.c}"><div class="cp">${r.pos}º</div>${ICON[t.id]||''}<div class="cn">${esc(t.nome)}</div><div class="cv">${r.pontos>=0?'+':''}${esc(r.pontos)}</div></div>`}).join('');
   cine.hidden=false; cine.className=''; void cine.offsetWidth;
   cine.className='on';
-  duck(true); SFX.whoosh();
+  duck(true); SFX.whistle(); SFX.whoosh();
   view.classList.remove('back'); view.classList.add('fly');
   await wait(2000);
-  cine.className='on show'; SFX.boom();
+  cine.className='on show'; SFX.boom(); SFX.horn([.15,.15]);
   await wait(700);
   const cards=[].slice.call($('cres').children).reverse(); // 4º primeiro, 1º por último
   let ci=0;
-  for(const c of cards){ c.classList.add('in'); if(c.classList.contains('p1')){ SFX.card(3); SFX.fanfare(); SFX.cheer(2.5); } else SFX.card(ci++); await wait(c.classList.contains('p1')?0:450); }
+  for(const c of cards){ c.classList.add('in'); if(c.classList.contains('p1')){ SFX.card(3); SFX.fanfare(); SFX.roar(3.5); SFX.horn([.18,.18,.8]); } else SFX.card(ci++); await wait(c.classList.contains('p1')?0:450); }
   await wait(3400);
   cine.className='on show out'; SFX.whooshBack();
   view.classList.remove('fly'); view.classList.add('back');
@@ -443,12 +468,12 @@ async function showChampion(animated){
   if(animated&&!reduce){
     $('chi').className=''; $('chi').innerHTML='<small>COPA TITO 2026</small>E o grande campeão é…';
     $('chl').innerHTML=rk.slice().reverse().filter(x=>x.pos!==1).map(x=>`<div class="cl" style="--c:${x.t.c}"><b>${x.pos}º</b><span>${ICON[x.t.id]}${esc(x.t.nome)}</span><b>${x.pts}</b></div>`).join('');
-    duck(true); duck(true); await wait(300); ch.className='sus'; $('chi').className='on'; SFX.roll(2.4);
+    duck(true); duck(true); SFX.whistle('final'); await wait(1600); ch.className='sus'; $('chi').className='on'; SFX.roll(2.4); SFX.stomp();
     await wait(2600);
-    for(const el of [].slice.call($('chl').children)){ el.classList.add('in'); SFX.thud(); SFX.roll(1.8); await wait(2000); }
+    for(const el of [].slice.call($('chl').children)){ el.classList.add('in'); SFX.thud(); SFX.horn([.12]); SFX.roll(1.8); setTimeout(()=>SFX.stomp(),900); await wait(2000); }
     SFX.roll(1.8);
     await wait(1800);
-    ch.className='win'; SFX.crash(); SFX.victory(); SFX.cheer(5);
+    ch.className='win'; SFX.crash(); SFX.victory(); SFX.roar(7); SFX.horn([.2,.2,.2,1]); setTimeout(()=>SFX.horn([.2,.2,1.2]),2600); setTimeout(()=>SFX.roar(5),4000);
     setTimeout(()=>{ duck(false); duck(false); },7000);
   } else ch.className='win';
   const cols=['#ffd54f','#ffffff',w.c,'#F44336']; confetti(cols);
@@ -483,7 +508,7 @@ function initAudio(){
       const master=AC.createGain(); master.gain.value=.9;
       const comp=AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
       sfx=AC.createGain(); sfx.gain.value=sfxOn?.8:0; sfx.connect(master);
-      mus=AC.createGain(); mus.gain.value=musOn?.16:0; mus.connect(master);
+      mus=AC.createGain(); mus.gain.value=musOn?.2:0; mus.connect(master);
       NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate); const d=NB.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
       nextT=AC.currentTime+.1; musTimer=setInterval(sched,60);
     }
@@ -497,7 +522,7 @@ $('sfxbtn').addEventListener('click',()=>{ sfxOn=!sfxOn; saveSom(); paintSom(); 
 $('musbtn').addEventListener('click',()=>{ musOn=!musOn; saveSom(); paintSom(); setMus(); });
 paintSom();
 setTimeout(()=>{ if(!audioOK()&&!$('v-placar').hidden) $('snd').hidden=false; },1500);
-function setMus(){ if(mus) mus.gain.setTargetAtTime(musOn&&duckN===0?.16:(musOn?.03:0),AC.currentTime,.3); }
+function setMus(){ if(mus) mus.gain.setTargetAtTime(musOn&&duckN===0?.2:(musOn?.03:0),AC.currentTime,.3); }
 function duck(on){ duckN=Math.max(0,duckN+(on?1:-1)); setMus(); }
 function env(g,t,a,peak,dec){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec); }
 function tone(f,t,dur,type,vol,dest,f2){
@@ -526,20 +551,37 @@ const SFX={
   victory(){ if(!audioOK()) return; const t=now()+.1;
     const ch=[[262,330,392],[349,440,523],[392,494,587],[523,659,784,1047]], L=[.42,.42,.42,2.2];
     let x=t; ch.forEach((c,i)=>{ c.forEach(f=>{ tone(f,x,L[i],'sawtooth',.11); tone(f*2,x,L[i]*.8,'triangle',.05); }); tone(c[0]/2,x,L[i],'square',.12); tone(90,x,.5,'sine',.7,null,45); x+=i<3?.45:0; });
-  }
+  },
+  horn(pattern){ if(!audioOK()) return; let t=now(); (pattern||[.18,.18,.7]).forEach(d=>{ hornNote(t,d); t+=d+.08; }); },
+  whistle(kind){ if(!audioOK()) return; let t=now(); (kind==='final'?[.25,.25,1]:[.12,.45]).forEach(d=>{ whistleNote(t,d); t+=d+.1; }); },
+  roar(dur){ if(!audioOK()) return; const t=now(), D=dur||4; for(let k=0;k<10;k++){ noise(t+k*.05,D,'bandpass',500+Math.random()*2500,null,.16,.6,null,.6); } noise(t,D,'lowpass',400,null,.25,.7,null,.8); },
+  siren(){ if(!audioOK()) return; const t=now(); for(let k=0;k<3;k++){ tone(650,t+k*.5,.25,'square',.12,null,1300); tone(1300,t+k*.5+.25,.25,'square',.12,null,650); } },
+  stomp(){ if(!audioOK()) return; const t=now(); [0,.32,.64].forEach((d,i)=>{ if(i<2){ tone(120,t+d,.3,'sine',.9,null,40); noise(t+d,.1,'lowpass',500,null,.4); } else { for(let k=0;k<4;k++) noise(t+d+k*.008,.15,'bandpass',1600+k*300,null,.35,1); } }); }
 };
-// trilha: batida de estádio leve, 112 bpm, Am F C G
+function hornNote(t,d){ const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=2200; const g=AC.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.35,t+.03); g.gain.setValueAtTime(.35,t+d-.04); g.gain.exponentialRampToValueAtTime(.0001,t+d); f.connect(g); g.connect(sfx);
+  [233,235.5,466,349].forEach(fr=>{ const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(fr*.94,t); o.frequency.linearRampToValueAtTime(fr,t+.06); o.connect(f); o.start(t); o.stop(t+d+.05); }); }
+function whistleNote(t,d){ const o=AC.createOscillator(), l=AC.createOscillator(), lg=AC.createGain(), g=AC.createGain(); o.frequency.value=2900; l.frequency.value=28; lg.gain.value=180; l.connect(lg); lg.connect(o.frequency); env(g,t,.01,.22,d); o.connect(g); g.connect(sfx); o.start(t); l.start(t); o.stop(t+d+.05); l.stop(t+d+.05); noise(t,d,'bandpass',3000,null,.08,3); }
+// trilha: batida de estádio pesada, 128 bpm, Am F C G, com torcida ao fundo e "pisa-pisa-palma" a cada 4 compassos
 const BASS=[110,87.31,130.81,98];
+const RIFF=[880,0,1047,880,0,784,880,0,659,0,784,0,880,0,0,0];
 function sched(){
   if(!AC||AC.state!=='running') return;
-  const spb=60/112/4;
+  const spb=60/128/4;
   while(nextT<AC.currentTime+.25){
-    const s=step%16, bar=Math.floor(step/16)%4, t=nextT;
-    if(s%4===0){ tone(150,t,.25,'sine',.9,mus,45); }
-    if(s%4===2){ noise(t,.04,'highpass',7000,null,.25,1,mus); }
-    if(s===4||s===12){ noise(t,.12,'bandpass',1800,null,.45,.9,mus); }
-    if([0,3,6,8,11,14].indexOf(s)>=0){ tone(BASS[bar],t,spb*1.6,'sawtooth',.25,mus); tone(BASS[bar]*2,t,spb*1.2,'triangle',.08,mus); }
-    if(s===0){ const r=BASS[bar]*4; [1,1.26,1.5].forEach(k=>tone(r*k,t,spb*14,'triangle',.035,mus)); }
+    const s=step%16, b16=Math.floor(step/16), bar=b16%4, t=nextT, brk=(b16%8)===7;
+    if(!brk){
+      if(s%4===0){ tone(170,t,.28,'sine',1,mus,42); noise(t,.02,'highpass',3000,null,.25,1,mus); }
+      if(s%2===0){ noise(t,.035,'highpass',8000,null,s%4===2?.3:.15,1,mus); }
+      if(s===4||s===12){ for(let k=0;k<3;k++) noise(t+k*.01,.14,'bandpass',1500+k*400,null,.4,1,mus); }
+      if(s%2===0){ tone(BASS[bar],t,spb*1.8,'sawtooth',.28,mus); tone(BASS[bar]/2,t,spb*1.8,'square',.12,mus); }
+      if(bar%2===1&&RIFF[s]){ tone(RIFF[s]*(BASS[bar]/110),t,spb*1.5,'square',.05,mus); }
+    } else {
+      // pisa, pisa, palma
+      if(s===0||s===4){ tone(120,t,.32,'sine',1,mus,40); noise(t,.1,'lowpass',500,null,.4,1,mus); }
+      if(s===8){ for(let k=0;k<4;k++) noise(t+k*.008,.16,'bandpass',1500+k*300,null,.5,1,mus); }
+      if(s===12){ tone(220,t,spb*3,'sawtooth',.2,mus,440); }
+    }
+    if(s===0&&b16%2===0){ noise(t,spb*32,'bandpass',900+Math.random()*600,null,.09,.5,mus,1); }
     nextT+=spb; step++;
   }
 }
@@ -550,8 +592,8 @@ if(/[?&]demo=final/.test(location.search)){
 }
 else if(/[?&]demo/.test(location.search)){
   setTimeout(()=>{
-    const order=TEAMS.map(t=>t.id).sort(()=>Math.random()-.5);
-    const p={id:'demo'+Date.now(),nome:'Corrida do saco de batata',em:Date.now(),res:order.map((t,i)=>({pos:i+1,time:t,pontos:[5,3,2,1][i]}))};
+    const lead=shown.length?ranking(shown)[0].t.id:null; const order=TEAMS.map(t=>t.id).filter(x=>x!==lead).sort(()=>Math.random()-.5); if(lead) order.push(lead);
+    const p={id:'demo'+Date.now(),nome:'Corrida do saco de batata',em:Date.now(),res:order.map((t,i)=>({pos:i+1,time:t,pontos:[10,6,4,0][i]}))};
     if(known===null) known={};
     known[p.id]=1; provas=provas.concat([p]); onNew(p); render();
   },2500);
