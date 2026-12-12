@@ -74,6 +74,38 @@ label .t{font-weight:400}
 [hidden]{display:none!important}
 body.tv header nav,body.tv #tvbtn{opacity:0;transition:opacity .3s}
 body.tv header:hover nav,body.tv header:hover #tvbtn{opacity:1}
+/* cinema */
+#v-placar{transform-origin:50% 40%;will-change:transform}
+#v-placar.fly{animation:fly 2.4s cubic-bezier(.45,0,.2,1) forwards}
+#v-placar.back{animation:back 1.1s cubic-bezier(.3,0,.2,1) forwards}
+@keyframes fly{0%{transform:none;filter:none}
+ 30%{transform:perspective(1100px) rotateX(32deg) rotateZ(-5deg) scale(1.35) translate(-6%,-4%)}
+ 65%{transform:perspective(1100px) rotateX(22deg) rotateY(16deg) rotateZ(3deg) scale(1.2) translate(8%,2%)}
+ 100%{transform:perspective(1100px) rotateX(14deg) translateZ(-260px) scale(.9);filter:blur(5px) brightness(.35)}}
+@keyframes back{0%{transform:perspective(1100px) rotateX(14deg) translateZ(-260px) scale(.9);filter:blur(5px) brightness(.35)}100%{transform:none;filter:none}}
+#cine{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;pointer-events:none;overflow:hidden}
+#cine .lb{position:absolute;left:0;right:0;height:12vh;background:#000;transform:scaleY(0);transition:transform .7s cubic-bezier(.6,0,.2,1)}
+#cine .lb.t{top:0;transform-origin:top}#cine .lb.b{bottom:0;transform-origin:bottom}
+#cine.on .lb{transform:scaleY(1)}
+#cine .flash{position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at 50% 45%,#F4433655,transparent 60%);opacity:0;transition:opacity .6s}
+#cine.show .flash{opacity:1}
+#stage{position:absolute;top:12vh;bottom:12vh;left:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;perspective:900px;padding:0 4vw}
+#ctag{font:700 2.2vw/1 Barlow,sans-serif;font-size:clamp(14px,2.2vw,30px);color:var(--acc);letter-spacing:.3em;opacity:0;transform:translateY(20px);transition:all .6s .1s}
+#ctit{position:relative;overflow:hidden;font:400 96px/1 Anton,sans-serif;font-size:clamp(40px,7.5vw,140px);color:#fff;text-align:center;opacity:0;transform:translateZ(-500px) scale(1.4);transition:transform 1s cubic-bezier(.2,.8,.2,1),opacity .6s;text-shadow:0 6px 30px #000}
+#ctit::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,#fff8,transparent);transform:skewX(-20deg);opacity:0}
+#cine.show #ctag{opacity:1;transform:none}
+#cine.show #ctit{opacity:1;transform:none}
+#cine.show #ctit::after{animation:glint 1.2s .8s ease-out}
+@keyframes glint{0%{left:-40%;opacity:1}100%{left:120%;opacity:1}}
+#cres{display:flex;gap:1.6vw;flex-wrap:wrap;justify-content:center;width:100%;max-width:1500px}
+.cr{flex:1 1 0;min-width:200px;max-width:340px;background:var(--c);border-radius:18px;padding:2vh 1.4vw;color:#fff;text-align:center;opacity:0;transform:translateZ(-700px) rotateY(-50deg);transition:transform .9s cubic-bezier(.2,.9,.25,1.15),opacity .5s;box-shadow:0 20px 60px #000a;text-shadow:0 2px 6px #0008}
+.cr.in{opacity:1;transform:none}
+.cr .cp{font:400 48px/1 Anton,sans-serif;font-size:clamp(28px,3.4vw,64px)}
+.cr svg{width:clamp(48px,6vw,110px);height:auto;display:block;margin:1vh auto}
+.cr .cn{font:700 22px/1.1 Barlow,sans-serif;font-size:clamp(15px,1.6vw,28px)}
+.cr .cv{font:400 56px/1 Anton,sans-serif;font-size:clamp(34px,4.4vw,84px);margin-top:1vh}
+.cr.p1{transform-origin:50% 100%;box-shadow:0 0 0 4px #fff,0 20px 70px #000c}
+#cine.out #stage{transition:opacity .6s,transform .8s cubic-bezier(.6,0,.4,1);opacity:0;transform:scale(1.15)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -91,6 +123,8 @@ body.tv header:hover nav,body.tv header:hover #tvbtn{opacity:1}
   <div id="rank"></div>
   <div id="feed"></div>
 </main>
+<div id="cine" hidden aria-live="polite"><div class="flash"></div><div class="lb t"></div><div class="lb b"></div>
+  <div id="stage"><div id="ctag">RESULTADO</div><div id="ctit"></div><div id="cres"></div></div></div>
 
 <main id="v-admin" hidden>
   <p class="status" id="st2">Conectando…</p>
@@ -146,7 +180,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const $=id=>document.getElementById(id);
 
 let provas=[];      // [{id,nome,time,pontos,em}]
-let db=null, prevTotals=null;
+let db=null, prevTotals=null, shown=[], busy=false, known=null;
+const queue=[];
 const place=[null,null,null,null];
 
 /* ---- rotas ---- */
@@ -166,9 +201,9 @@ $('tvbtn').addEventListener('click',async()=>{
 });
 
 /* ---- cálculos ---- */
-function totals(){
+function totals(list){
   const t={}; TEAMS.forEach(x=>{t[x.id]={pts:0,vit:0};});
-  for(const p of provas) for(const r of p.res){ if(!t[r.time]) continue; t[r.time].pts+=r.pontos; if(r.pos===1&&r.pontos>0) t[r.time].vit++; }
+  for(const p of (list||provas)) for(const r of p.res){ if(!t[r.time]) continue; t[r.time].pts+=r.pontos; if(r.pos===1&&r.pontos>0) t[r.time].vit++; }
   return t;
 }
 
@@ -180,7 +215,7 @@ rank.innerHTML=TEAMS.map(t=>`<div class="row" id="r-${t.id}" style="--c:${t.c}">
   <div class="pts">0<small>0 vitórias</small></div></div>`).join('');
 
 function renderPlacar(){
-  const tot=totals();
+  const tot=totals(shown);
   const order=[...TEAMS].sort((a,b)=>tot[b.id].pts-tot[a.id].pts||a.nome.localeCompare(b.nome));
   const max=Math.max(1,...TEAMS.map(t=>tot[t.id].pts));
   const rows=TEAMS.map(t=>$('r-'+t.id));
@@ -202,7 +237,7 @@ function renderPlacar(){
     if(d){ r.style.transition='none'; r.style.transform=`translateY(${d}px)`; requestAnimationFrame(()=>{ r.style.transition=''; r.style.transform=''; }); }
   }
   prevTotals=tot;
-  const recent=[...provas].sort((a,b)=>b.em-a.em).slice(0,5);
+  const recent=[...shown].sort((a,b)=>b.em-a.em).slice(0,5);
   $('feed').innerHTML=recent.length?'<h2>Últimas provas</h2>'+recent.map(p=>{const w=p.res.find(r=>r.pos===1)||p.res[0]; const t=byId[w&&w.time]||{c:'#888',curto:'?'};
     return `<span class="chip" style="--c:${t.c}"><span class="dot"></span><b>${esc(p.nome)}</b>&nbsp;${p.res.length>1?'1º ':''}${esc(t.curto)} ${w&&w.pontos>=0?'+':''}${esc(w?w.pontos:0)}</span>`}).join(''):'';
 }
@@ -271,8 +306,57 @@ function renderAdmin(){
     :'<li style="display:block" class="t">Nenhuma prova lançada ainda.</li>';
 }
 
-function render(){ renderPlacar(); renderAdmin(); }
+function render(){ renderAdmin(); if(!busy){ const q=queue.map(x=>x.id); shown=provas.filter(p=>q.indexOf(p.id)<0); renderPlacar(); } }
+
+/* ---- animação cinematográfica ---- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function onNew(p){ queue.push(p); runQueue(); }
+async function runQueue(){
+  if(busy||!queue.length) return;
+  if(reduce||$('v-placar').hidden){ queue.length=0; render(); return; }
+  busy=true;
+  const p=queue[0];
+  try{ await play(p); }catch(e){}
+  queue.shift();
+  shown=provas.filter(x=>queue.map(q=>q.id).indexOf(x.id)<0);
+  renderPlacar();
+  await wait(1600);
+  busy=false;
+  if(queue.length) runQueue(); else render();
+}
+async function play(p){
+  const cine=$('cine'), view=$('v-placar');
+  $('ctit').textContent=p.nome;
+  $('cres').innerHTML=p.res.map(r=>{const t=byId[r.time]||{c:'#555',nome:'?',id:''};
+    return `<div class="cr${r.pos===1?' p1':''}" style="--c:${t.c}"><div class="cp">${r.pos}º</div>${ICON[t.id]||''}<div class="cn">${esc(t.nome)}</div><div class="cv">${r.pontos>=0?'+':''}${esc(r.pontos)}</div></div>`}).join('');
+  cine.hidden=false; cine.className=''; void cine.offsetWidth;
+  cine.className='on';
+  view.classList.remove('back'); view.classList.add('fly');
+  await wait(2000);
+  cine.className='on show';
+  await wait(700);
+  const cards=[].slice.call($('cres').children).reverse(); // 4º primeiro, 1º por último
+  for(const c of cards){ c.classList.add('in'); await wait(c.classList.contains('p1')?0:450); }
+  await wait(3400);
+  cine.className='on show out';
+  view.classList.remove('fly'); view.classList.add('back');
+  await wait(900);
+  cine.className='';
+  await wait(700);
+  cine.hidden=true; view.classList.remove('back');
+}
 render();
+
+/* ---- demonstração: ?demo ---- */
+if(/[?&]demo/.test(location.search)){
+  setTimeout(()=>{
+    const order=TEAMS.map(t=>t.id).sort(()=>Math.random()-.5);
+    const p={id:'demo'+Date.now(),nome:'Corrida do saco de batata',em:Date.now(),res:order.map((t,i)=>({pos:i+1,time:t,pontos:[5,3,2,1][i]}))};
+    if(known===null) known={};
+    known[p.id]=1; provas=provas.concat([p]); onNew(p); render();
+  },2500);
+}
 
 /* ---- banco (Firebase Realtime Database) ---- */
 function setStatus(txt,err){ ['st1','st2'].forEach(id=>{ const el=$(id); el.textContent=txt; el.className='status'+(err?' err':''); el.hidden=!txt; }); }
@@ -288,6 +372,8 @@ else{
       const raw=Array.isArray(x.resultados)?x.resultados:[];
       const res=raw.map(r=>({pos:Number(r&&r.pos)||1,time:String(r&&r.time||''),pontos:Number(r&&r.pontos)||0})).sort((a,b)=>a.pos-b.pos);
       return {id:id,nome:String(x.nome||''),res:res,em:Number(x.em)||0};});
+    if(known===null){ known={}; provas.forEach(p=>{known[p.id]=1;}); }
+    else provas.filter(p=>!known[p.id]).sort((a,b)=>a.em-b.em).forEach(p=>{ known[p.id]=1; onNew(p); });
     render();
   },()=>{ clearTimeout(timer); setStatus('Sem acesso ao placar.',true); });
   const writer={
