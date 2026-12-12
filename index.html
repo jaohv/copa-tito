@@ -107,6 +107,38 @@ body.tv header:hover nav,body.tv header:hover #tvbtn{opacity:1}
 .cr.p1{transform-origin:50% 100%;box-shadow:0 0 0 4px #fff,0 20px 70px #000c}
 #cine.out #stage{transition:opacity .6s,transform .8s cubic-bezier(.6,0,.4,1);opacity:0;transform:scale(1.15)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* campeão */
+#champ{position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;background:#000;overflow:hidden;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center}
+#champ canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+#champ .spot{position:absolute;width:70vmax;height:70vmax;left:50%;top:50%;margin:-35vmax 0 0 -35vmax;border-radius:50%;background:radial-gradient(circle,#ffffff22,transparent 60%);animation:sweep 3.2s ease-in-out infinite alternate;opacity:0;transition:opacity 1s}
+#champ.sus .spot{opacity:1}
+@keyframes sweep{0%{transform:translate(-30vw,-10vh)}100%{transform:translate(30vw,8vh)}}
+#chx{position:relative;width:100%;padding:0 4vw}
+#chi{font:400 64px/1.05 Anton,sans-serif;font-size:clamp(30px,5vw,96px);opacity:0;transform:scale(.9);transition:all 1s}
+#chi.on{opacity:1;transform:none}
+#chi small{display:block;font:700 18px/1.2 Barlow,sans-serif;font-size:clamp(14px,1.6vw,28px);color:var(--acc);letter-spacing:.3em;margin-bottom:2vh}
+#chl{display:flex;flex-direction:column;gap:1.4vh;max-width:1100px;margin:4vh auto 0}
+.cl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2vw;background:var(--c);border-radius:14px;padding:1.4vh 2vw;opacity:0;transform:translateX(-60px);transition:all .7s cubic-bezier(.2,.9,.3,1.2);text-shadow:0 2px 6px #0008;text-align:left}
+.cl.in{opacity:1;transform:none}
+.cl b{font:400 40px/1 Anton,sans-serif;font-size:clamp(24px,3vw,56px)}
+.cl span{font:700 28px/1.1 Barlow,sans-serif;font-size:clamp(16px,2.2vw,40px)}
+.cl svg{width:clamp(30px,3.6vw,64px);height:auto;vertical-align:middle;margin-right:1vw}
+#chw{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5vh;background:radial-gradient(circle at 50% 40%,var(--c),#000 75%);opacity:0;transform:scale(1.3);transition:opacity .5s,transform 1.4s cubic-bezier(.2,.9,.2,1);padding:4vh 4vw}
+#champ.win #chw{opacity:1;transform:none}
+#champ.win #chx{opacity:0;transition:opacity .4s}
+#chw .tro{width:clamp(90px,14vw,240px);height:auto;animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 30px #ffd54f88)}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-14px) rotate(3deg)}}
+#chw .lbl{font:700 22px/1 Barlow,sans-serif;font-size:clamp(16px,2.2vw,40px);letter-spacing:.4em;color:#ffd54f}
+#chw .nm{font:400 100px/1 Anton,sans-serif;font-size:clamp(44px,8.5vw,170px);text-shadow:0 8px 40px #000;display:flex;align-items:center;gap:2vw;justify-content:center;flex-wrap:wrap}
+#chw .nm svg{width:clamp(60px,9vw,170px);height:auto}
+#chw .st{font:600 24px/1.2 Barlow,sans-serif;font-size:clamp(16px,2vw,36px);opacity:.9}
+#chw .pod{display:flex;gap:1.5vw;margin-top:3vh;flex-wrap:wrap;justify-content:center}
+#chw .pod div{background:#0008;border-left:6px solid var(--c);border-radius:10px;padding:1vh 1.4vw;font:600 18px/1.3 Barlow,sans-serif;font-size:clamp(13px,1.3vw,24px)}
+#champ .flashw{position:absolute;top:0;left:0;right:0;bottom:0;background:#fff;opacity:0;pointer-events:none}
+#champ.win .flashw{animation:fw 1s ease-out}
+@keyframes fw{0%{opacity:1}100%{opacity:0}}
+.final{margin-top:18px;border-top:2px solid var(--line);padding-top:14px}
+.final .go{background:#ffd54f;color:#111}
 </style>
 </head>
 <body>
@@ -123,6 +155,9 @@ body.tv header:hover nav,body.tv header:hover #tvbtn{opacity:1}
   <div id="rank"></div>
   <div id="feed"></div>
 </main>
+<div id="champ" hidden><div class="spot"></div><canvas id="conf"></canvas>
+  <div id="chx"><div id="chi"></div><div id="chl"></div></div>
+  <div id="chw"></div><div class="flashw"></div></div>
 <div id="cine" hidden aria-live="polite"><div class="flash"></div><div class="lb t"></div><div class="lb b"></div>
   <div id="stage"><div id="ctag">RESULTADO</div><div id="ctit"></div><div id="cres"></div></div></div>
 
@@ -149,6 +184,13 @@ body.tv header:hover nav,body.tv header:hover #tvbtn{opacity:1}
     <section class="card">
       <h2>Totais</h2>
       <div class="tot" id="tot"></div>
+      <div class="final">
+        <h2>Final da Copa</h2>
+        <p class="t" id="fprev"></p>
+        <button class="go" type="button" id="frev">Revelar campeão na TV</button>
+        <button type="button" class="del" id="fhide" hidden style="width:100%;margin-top:8px;border-color:var(--line);color:var(--mute)">Esconder campeão e voltar ao placar</button>
+        <p class="msg" id="fmsg" role="status"></p>
+      </div>
       <h2>Provas lançadas</h2>
       <p class="t" style="margin:-8px 0 10px"><button type="button" id="sair" class="del" style="border-color:var(--line);color:var(--mute)">Sair do admin</button></p>
       <ul class="list" id="hist"></ul>
@@ -205,6 +247,17 @@ function totals(list){
   const t={}; TEAMS.forEach(x=>{t[x.id]={pts:0,vit:0};});
   for(const p of (list||provas)) for(const r of p.res){ if(!t[r.time]) continue; t[r.time].pts+=r.pontos; if(r.pos===1&&r.pontos>0) t[r.time].vit++; }
   return t;
+}
+
+/* classificação geral com desempate: pontos, vitórias (1º), 2º lugares */
+function ranking(list){
+  const t=totals(list); const sec={}; TEAMS.forEach(x=>{sec[x.id]=0;});
+  for(const p of list) for(const r of p.res) if(r.pos===2&&sec[r.time]!==undefined) sec[r.time]++;
+  const arr=TEAMS.map(x=>({t:x,pts:t[x.id].pts,vit:t[x.id].vit,sec:sec[x.id]}));
+  arr.sort((a,b)=>b.pts-a.pts||b.vit-a.vit||b.sec-a.sec);
+  const same=(a,b)=>a.pts===b.pts&&a.vit===b.vit&&a.sec===b.sec;
+  let pos=0; arr.forEach((x,i)=>{ if(i===0||!same(x,arr[i-1])) pos=i+1; x.pos=pos; });
+  return arr;
 }
 
 /* ---- placar (TV) ---- */
@@ -306,7 +359,7 @@ function renderAdmin(){
     :'<li style="display:block" class="t">Nenhuma prova lançada ainda.</li>';
 }
 
-function render(){ renderAdmin(); if(!busy){ const q=queue.map(x=>x.id); shown=provas.filter(p=>q.indexOf(p.id)<0); renderPlacar(); } }
+function render(){ renderAdmin(); renderFinalPrev(); if(!busy){ const q=queue.map(x=>x.id); shown=provas.filter(p=>q.indexOf(p.id)<0); renderPlacar(); } }
 
 /* ---- animação cinematográfica ---- */
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -348,8 +401,64 @@ async function play(p){
 }
 render();
 
+/* ---- campeão ---- */
+let finalOn=false, champBusy=false, confRAF=0;
+function confetti(colors){
+  const cv=$('conf'), ctx=cv.getContext('2d'); cancelAnimationFrame(confRAF);
+  const W=cv.width=innerWidth, H=cv.height=innerHeight; const ps=[];
+  const add=n=>{ for(let i=0;i<n;i++) ps.push({x:Math.random()*W,y:-20-Math.random()*H*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,s:6+Math.random()*8,c:colors[i%colors.length]}); };
+  add(160); let f=0;
+  const step=()=>{ ctx.clearRect(0,0,W,H); f++;
+    for(const p of ps){ p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; if(p.y>H+20){ p.y=-20; p.x=Math.random()*W; }
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); ctx.restore(); }
+    if(f===600) ps.length=70; // depois de ~10s, chuva mais leve
+    confRAF=requestAnimationFrame(step); };
+  step();
+}
+const TROFEU='<svg class="tro" viewBox="0 0 64 64"><path d="M18 8h28v10c0 10-6 18-14 18S18 28 18 18z" fill="#ffd54f"/><path d="M18 12H8c0 9 5 14 12 14M46 12h10c0 9-5 14-12 14" stroke="#ffd54f" stroke-width="4" fill="none"/><path d="M28 36h8v10h-8z" fill="#e0a800"/><path d="M20 48h24v8H20z" fill="#ffd54f"/><path d="M26 14l2 6 6 .5-4.5 4 1.5 6-5-3.5" fill="#fff8"/></svg>';
+function winHTML(rk){
+  const top=rk.filter(x=>x.pos===1);
+  const c=top[0].t.c;
+  const nm=top.map(x=>`<span>${ICON[x.t.id]}${esc(x.t.nome)}</span>`).join('<span>&amp;</span>');
+  const rest=rk.filter(x=>x.pos!==1).map(x=>`<div style="--c:${x.t.c}">${x.pos}º ${esc(x.t.nome)} · ${x.pts} pts</div>`).join('');
+  return {c:c,html:`${TROFEU}<div class="lbl">${top.length>1?'CAMPEÕES · EMPATE':'CAMPEÃO DA COPA TITO 2026'}</div><div class="nm">${nm}</div><div class="st">${top[0].pts} pontos · ${top[0].vit} ${top[0].vit===1?'vitória':'vitórias'}</div><div class="pod">${rest}</div>`};
+}
+async function showChampion(animated){
+  if(champBusy) return; champBusy=true;
+  const ch=$('champ'), rk=ranking(provas), w=winHTML(rk);
+  $('chw').style.setProperty('--c',w.c); $('chw').innerHTML=w.html;
+  ch.hidden=false; ch.className='';
+  if(animated&&!reduce){
+    $('chi').className=''; $('chi').innerHTML='<small>COPA TITO 2026</small>E o grande campeão é…';
+    $('chl').innerHTML=rk.slice().reverse().filter(x=>x.pos!==1).map(x=>`<div class="cl" style="--c:${x.t.c}"><b>${x.pos}º</b><span>${ICON[x.t.id]}${esc(x.t.nome)}</span><b>${x.pts}</b></div>`).join('');
+    await wait(300); ch.className='sus'; $('chi').className='on';
+    await wait(2600);
+    for(const el of [].slice.call($('chl').children)){ el.classList.add('in'); await wait(2000); }
+    await wait(1800);
+    ch.className='win';
+  } else ch.className='win';
+  const cols=['#ffd54f','#ffffff',w.c,'#F44336']; confetti(cols);
+  champBusy=false;
+}
+function hideChampion(){ cancelAnimationFrame(confRAF); $('champ').hidden=true; $('champ').className=''; }
+function onFinal(v,first){
+  const on=!!(v&&v.revelado);
+  if(on&&!finalOn){ finalOn=true; if(!$('v-placar').hidden) showChampion(!first); }
+  else if(!on&&finalOn){ finalOn=false; hideChampion(); }
+  $('frev').hidden=on; $('fhide').hidden=!on;
+}
+function renderFinalPrev(){
+  if(!provas.length){ $('fprev').textContent='Nenhuma prova lançada ainda.'; return; }
+  const rk=ranking(provas), top=rk.filter(x=>x.pos===1);
+  $('fprev').textContent=(top.length>1?'Empate no topo: ':'Campeão se revelar agora: ')+top.map(x=>x.t.nome).join(' e ')+` (${top[0].pts} pts). Desempate: mais vitórias, depois mais 2º lugares.`;
+}
+addEventListener('hashchange',()=>{ if(finalOn&&!$('v-placar').hidden) showChampion(false); else if($('v-placar').hidden){ cancelAnimationFrame(confRAF); $('champ').hidden=true; } });
+
 /* ---- demonstração: ?demo ---- */
-if(/[?&]demo/.test(location.search)){
+if(/[?&]demo=final/.test(location.search)){
+  setTimeout(()=>{ if(!provas.length){ const ids=TEAMS.map(t=>t.id); for(let k=0;k<6;k++){ const o=ids.slice().sort(()=>Math.random()-.5); provas.push({id:'d'+k,nome:'Prova '+(k+1),em:k,res:o.map((t,i)=>({pos:i+1,time:t,pontos:[5,3,2,1][i]}))}); } render(); } onFinal({revelado:true},false); },2500);
+}
+else if(/[?&]demo/.test(location.search)){
   setTimeout(()=>{
     const order=TEAMS.map(t=>t.id).sort(()=>Math.random()-.5);
     const p={id:'demo'+Date.now(),nome:'Corrida do saco de batata',em:Date.now(),res:order.map((t,i)=>({pos:i+1,time:t,pontos:[5,3,2,1][i]}))};
@@ -380,6 +489,17 @@ else{
     collection:()=>({add:data=>rdb.ref('provas').push(data)}),
     doc:p=>({delete:()=>rdb.ref(p).remove()})
   };
+  let firstFinal=true;
+  rdb.ref('final').on('value',snap=>{ onFinal(snap.val(),firstFinal); firstFinal=false; },()=>{});
+  let fArm=false;
+  $('frev').addEventListener('click',()=>{
+    if(!fArm){ fArm=true; $('frev').textContent='Tem certeza? Toque de novo para revelar'; setTimeout(()=>{ fArm=false; $('frev').textContent='Revelar campeão na TV'; },5000); return; }
+    fArm=false; $('frev').textContent='Revelar campeão na TV'; $('fmsg').textContent='Revelando…';
+    rdb.ref('final').set({revelado:true,em:Date.now()}).then(()=>{ $('fmsg').textContent='Campeão revelado na TV!'; }).catch(()=>{ $('fmsg').textContent='Não deu para revelar. Tente de novo.'; });
+  });
+  $('fhide').addEventListener('click',()=>{
+    rdb.ref('final').set({revelado:false,em:Date.now()}).then(()=>{ $('fmsg').textContent='Placar normal de volta na TV.'; }).catch(()=>{ $('fmsg').textContent='Não deu para esconder.'; });
+  });
   auth.onAuthStateChanged(u=>{
     db=u?writer:null;
     $('login').hidden=!!u; $('adm').hidden=!u;
