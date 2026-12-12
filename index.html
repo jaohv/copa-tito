@@ -571,7 +571,7 @@ const SFX={
     [0,.22,.44,.88].forEach(d=>drum(t+.9+d,75,38,.7,1,null,900));
     noise(t+1.8,3,'highpass',4500,null,.4,.6);
   },
-  horn(pattern){ if(!audioOK()) return; let t=now(); (pattern||[.2,.2,.8]).forEach(d=>{ hornNote(t,d); t+=d+.09; }); },
+  horn(pattern){ if(!audioOK()) return; let t=now(); (pattern||[.2,.2,.8]).forEach(d=>{ drum(t,105,40,.45,.9,null,900); t+=Math.min(d,.25)+.09; }); crowd(now(),1.6,.08,null,true); }, // sem corneta: bumbo + torcida
   whistle(kind){ if(!audioOK()) return; let t=now(); (kind==='final'?[.3,.3,1.1]:[.14,.5]).forEach(d=>{ whistleNote(t,d); t+=d+.12; }); },
   siren(){ if(!audioOK()) return; const t=now(); [0,.1,.2,.3,.4,.55,.7].forEach((d,i)=>drum(t+d,i<4?140-i*15:90,45,.35,.8,null,1100)); },
   stomp(){ if(!audioOK()) return; const t=now(); drum(t,110,40,.35,1,null,500); drum(t+.32,110,40,.35,1,null,500); clap(t+.64,.4); }
