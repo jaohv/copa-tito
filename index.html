@@ -537,51 +537,78 @@ function noise(t,dur,ft,f0,f1,vol,q,dest,att){
   s.connect(f); f.connect(g); g.connect(dest||sfx); s.start(t); s.stop(t+dur+.1);
 }
 const now=()=>AC.currentTime+.02;
+// sons "de estádio": só ruído filtrado e percussão, sem melodia eletrônica
+function drum(t,f0,f1,dur,vol,dest,click){ tone(f0,t,dur,'sine',vol,dest,f1); if(click) noise(t,.03,'bandpass',click,null,vol*.5,1,dest); }
+function snare(t,vol,dest){ noise(t,.16,'bandpass',2400,null,vol,.7,dest); noise(t,.05,'highpass',5000,null,vol*.6,1,dest); tone(190,t,.07,'triangle',vol*.5,dest,150); }
+function shaker(t,vol,dest){ noise(t,.05,'highpass',6500,null,vol,1,dest,.012); }
+function clap(t,vol,dest){ for(let k=0;k<3;k++) noise(t+k*.011,.12,'bandpass',1300+k*250,null,vol,1.2,dest); }
+function crowd(t,dur,vol,dest,swell){ // multidão: muitas "vozes" de ruído em faixas diferentes, cada uma oscilando
+  for(let k=0;k<14;k++){
+    const s=AC.createBufferSource(); s.buffer=NB; s.loop=true; s.loopStart=Math.random();
+    const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=350+Math.random()*2200; f.Q.value=2+Math.random()*3;
+    const g=AC.createGain(), l=AC.createOscillator(), lg=AC.createGain(); l.frequency.value=.3+Math.random()*1.5; lg.gain.value=vol*.35;
+    l.connect(lg); lg.connect(g.gain);
+    const a=swell?Math.min(1.2,dur*.35):.25;
+    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(vol*(.6+Math.random()*.6),t+a); g.gain.setValueAtTime(vol*(.6+Math.random()*.4),t+dur-.8); g.gain.linearRampToValueAtTime(0.0001,t+dur);
+    s.connect(f); f.connect(g); g.connect(dest||sfx); s.start(t,Math.random()); l.start(t); s.stop(t+dur+.1); l.stop(t+dur+.1);
+  }
+  noise(t,dur,'lowpass',280,null,vol*.8,.7,dest,.5);
+}
 const SFX={
-  whoosh(){ if(!audioOK()) return; const t=now(); noise(t,1.4,'bandpass',250,3500,.5,1.2,null,.6); noise(t+.6,.9,'bandpass',3500,300,.3,1.2,null,.1); },
-  whooshBack(){ if(!audioOK()) return; const t=now(); noise(t,.9,'bandpass',3000,200,.35,1.2,null,.3); },
-  boom(){ if(!audioOK()) return; const t=now(); tone(140,t,.9,'sine',1,null,35); noise(t,.4,'lowpass',900,120,.6); },
-  card(i){ if(!audioOK()) return; const t=now(); noise(t,.25,'highpass',2500,6000,.25); const f=[392,440,523,659][i]||440; tone(f,t+.05,.35,'triangle',.35); tone(f*2,t+.05,.25,'sine',.12); },
-  fanfare(){ if(!audioOK()) return; const t=now(); [523,659,784,1047].forEach((f,i)=>{ const d=i===3?1.1:.14; tone(f,t+i*.12,d,'sawtooth',.18); tone(f/2,t+i*.12,d,'square',.08); }); tone(1047*1.5,t+.36,1,'sine',.06); },
-  blip(){ if(!audioOK()) return; const t=now(); tone(600,t,.18,'sine',.25,null,1300); tone(900,t+.12,.2,'sine',.18,null,1800); },
-  cheer(dur){ if(!audioOK()) return; const t=now(); for(let k=0;k<6;k++){ noise(t+k*.08,dur||3,'bandpass',800+Math.random()*1800,null,.12,.8,null,.4); } },
-  thud(){ if(!audioOK()) return; const t=now(); tone(110,t,.6,'sine',.9,null,45); noise(t,.15,'lowpass',600,null,.4); },
-  roll(dur){ if(!audioOK()) return; let t=now(), gap=.11, v=.08; const end=t+dur; while(t<end){ noise(t,.06,'bandpass',1400,null,v,1.5); t+=gap; gap=Math.max(.035,gap*.97); v=Math.min(.5,v*1.03); } },
-  crash(){ if(!audioOK()) return; const t=now(); noise(t,3,'highpass',4500,null,.55,.7); tone(80,t,1.2,'sine',1,null,40); },
-  victory(){ if(!audioOK()) return; const t=now()+.1;
-    const ch=[[262,330,392],[349,440,523],[392,494,587],[523,659,784,1047]], L=[.42,.42,.42,2.2];
-    let x=t; ch.forEach((c,i)=>{ c.forEach(f=>{ tone(f,x,L[i],'sawtooth',.11); tone(f*2,x,L[i]*.8,'triangle',.05); }); tone(c[0]/2,x,L[i],'square',.12); tone(90,x,.5,'sine',.7,null,45); x+=i<3?.45:0; });
+  whoosh(){ if(!audioOK()) return; const t=now(); noise(t,1.4,'bandpass',250,3000,.45,1.1,null,.6); noise(t+.6,.9,'bandpass',3000,300,.25,1.1,null,.1); },
+  whooshBack(){ if(!audioOK()) return; const t=now(); noise(t,.9,'bandpass',2500,200,.3,1.1,null,.3); },
+  boom(){ if(!audioOK()) return; const t=now(); drum(t,120,38,1,1,null,900); noise(t,.5,'lowpass',700,100,.5); },
+  card(){ if(!audioOK()) return; const t=now(); drum(t,95,55,.5,.8,null,1200); snare(t,.25); crowd(t+.05,1.2,.05); },
+  fanfare(){ if(!audioOK()) return; const t=now(); [0,.12,.24].forEach((d,i)=>drum(t+d,i<2?110:80,40,.6,.9,null,1000)); noise(t+.24,2.2,'highpass',4500,null,.35,.7); },
+  blip(){ if(!audioOK()) return; crowd(now(),1.8,.07,null,true); },
+  cheer(d){ if(!audioOK()) return; crowd(now(),d||3,.12,null,true); },
+  roar(d){ if(!audioOK()) return; crowd(now(),d||4,.16,null,true); },
+  thud(){ if(!audioOK()) return; const t=now(); drum(t,85,38,.9,1,null,700); },
+  roll(dur){ if(!audioOK()) return; let t=now(), gap=.1, v=.06; const end=t+dur; while(t<end){ snare(t,v); t+=gap; gap=Math.max(.04,gap*.96); v=Math.min(.32,v*1.04); } },
+  crash(){ if(!audioOK()) return; const t=now(); noise(t,3.2,'highpass',4200,null,.5,.6); noise(t,1.5,'bandpass',7000,null,.25,.8); drum(t,70,35,1.4,1,null,800); },
+  victory(){ if(!audioOK()) return; const t=now()+.1; // virada de bateria de torcida
+    for(let k=0;k<8;k++){ snare(t+k*.11,.22+k*.02); }
+    [0,.22,.44,.88].forEach(d=>drum(t+.9+d,75,38,.7,1,null,900));
+    noise(t+1.8,3,'highpass',4500,null,.4,.6);
   },
-  horn(pattern){ if(!audioOK()) return; let t=now(); (pattern||[.18,.18,.7]).forEach(d=>{ hornNote(t,d); t+=d+.08; }); },
-  whistle(kind){ if(!audioOK()) return; let t=now(); (kind==='final'?[.25,.25,1]:[.12,.45]).forEach(d=>{ whistleNote(t,d); t+=d+.1; }); },
-  roar(dur){ if(!audioOK()) return; const t=now(), D=dur||4; for(let k=0;k<10;k++){ noise(t+k*.05,D,'bandpass',500+Math.random()*2500,null,.16,.6,null,.6); } noise(t,D,'lowpass',400,null,.25,.7,null,.8); },
-  siren(){ if(!audioOK()) return; const t=now(); for(let k=0;k<3;k++){ tone(650,t+k*.5,.25,'square',.12,null,1300); tone(1300,t+k*.5+.25,.25,'square',.12,null,650); } },
-  stomp(){ if(!audioOK()) return; const t=now(); [0,.32,.64].forEach((d,i)=>{ if(i<2){ tone(120,t+d,.3,'sine',.9,null,40); noise(t+d,.1,'lowpass',500,null,.4); } else { for(let k=0;k<4;k++) noise(t+d+k*.008,.15,'bandpass',1600+k*300,null,.35,1); } }); }
+  horn(pattern){ if(!audioOK()) return; let t=now(); (pattern||[.2,.2,.8]).forEach(d=>{ hornNote(t,d); t+=d+.09; }); },
+  whistle(kind){ if(!audioOK()) return; let t=now(); (kind==='final'?[.3,.3,1.1]:[.14,.5]).forEach(d=>{ whistleNote(t,d); t+=d+.12; }); },
+  siren(){ if(!audioOK()) return; const t=now(); [0,.1,.2,.3,.4,.55,.7].forEach((d,i)=>drum(t+d,i<4?140-i*15:90,45,.35,.8,null,1100)); },
+  stomp(){ if(!audioOK()) return; const t=now(); drum(t,110,40,.35,1,null,500); drum(t+.32,110,40,.35,1,null,500); clap(t+.64,.4); }
 };
-function hornNote(t,d){ const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=2200; const g=AC.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.35,t+.03); g.gain.setValueAtTime(.35,t+d-.04); g.gain.exponentialRampToValueAtTime(.0001,t+d); f.connect(g); g.connect(sfx);
-  [233,235.5,466,349].forEach(fr=>{ const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(fr*.94,t); o.frequency.linearRampToValueAtTime(fr,t+.06); o.connect(f); o.start(t); o.stop(t+d+.05); }); }
-function whistleNote(t,d){ const o=AC.createOscillator(), l=AC.createOscillator(), lg=AC.createGain(), g=AC.createGain(); o.frequency.value=2900; l.frequency.value=28; lg.gain.value=180; l.connect(lg); lg.connect(o.frequency); env(g,t,.01,.22,d); o.connect(g); g.connect(sfx); o.start(t); l.start(t); o.stop(t+d+.05); l.stop(t+d+.05); noise(t,d,'bandpass',3000,null,.08,3); }
-// trilha: batida de estádio pesada, 128 bpm, Am F C G, com torcida ao fundo e "pisa-pisa-palma" a cada 4 compassos
-const BASS=[110,87.31,130.81,98];
-const RIFF=[880,0,1047,880,0,784,880,0,659,0,784,0,880,0,0,0];
+// buzina de estádio (corneta a gás): som rico e áspero, com formantes e chiado
+function hornNote(t,d){
+  const g=AC.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.28,t+.04); g.gain.setValueAtTime(.26,t+d-.05); g.gain.exponentialRampToValueAtTime(.0001,t+d); g.connect(sfx);
+  const sh=AC.createWaveShaper(); const c=new Float32Array(256); for(let i=0;i<256;i++){ const x=i/128-1; c[i]=Math.tanh(3*x); } sh.curve=c; sh.connect(g);
+  const bus=AC.createGain(); bus.gain.value=1;
+  [0,1,2].forEach(k=>{ const b=AC.createBiquadFilter(); b.type='bandpass'; b.frequency.value=[600,1250,2600][k]; b.Q.value=[3,4,5][k]; bus.connect(b); b.connect(sh); });
+  [311,313.5,622,467].forEach(fr=>{ const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(fr*.92,t); o.frequency.linearRampToValueAtTime(fr,t+.07); o.connect(bus); o.start(t); o.stop(t+d+.05); });
+  noise(t,d,'bandpass',1800,null,.05,1);
+}
+// apito de juiz: tom agudo com "trinado" da bolinha e sopro
+function whistleNote(t,d){ const o=AC.createOscillator(), l=AC.createOscillator(), lg=AC.createGain(), g=AC.createGain(), am=AC.createGain(), la=AC.createGain();
+  o.frequency.value=3150; l.frequency.value=32; lg.gain.value=220; l.connect(lg); lg.connect(o.frequency); la.gain.value=.35; l.connect(la); la.connect(am.gain); am.gain.value=.65;
+  env(g,t,.015,.18,d); o.connect(am); am.connect(g); g.connect(sfx); o.start(t); l.start(t); o.stop(t+d+.05); l.stop(t+d+.05); noise(t,d,'bandpass',3200,null,.1,2); }
+// trilha: batucada de torcida (~100 bpm): surdos, caixa, repique e chocalho, com a multidão ao fundo
+// a cada 8 compassos: "pisa, pisa, palma" da arquibancada
 function sched(){
   if(!AC||AC.state!=='running') return;
-  const spb=60/128/4;
+  const spb=60/100/4;
+  const CAIXA=[1,0,1,1, 1,0,1,0, 1,0,1,1, 1,0,1,0];
   while(nextT<AC.currentTime+.25){
-    const s=step%16, b16=Math.floor(step/16), bar=b16%4, t=nextT, brk=(b16%8)===7;
+    const s=step%16, b16=Math.floor(step/16), t=nextT, brk=(b16%8)===7;
     if(!brk){
-      if(s%4===0){ tone(170,t,.28,'sine',1,mus,42); noise(t,.02,'highpass',3000,null,.25,1,mus); }
-      if(s%2===0){ noise(t,.035,'highpass',8000,null,s%4===2?.3:.15,1,mus); }
-      if(s===4||s===12){ for(let k=0;k<3;k++) noise(t+k*.01,.14,'bandpass',1500+k*400,null,.4,1,mus); }
-      if(s%2===0){ tone(BASS[bar],t,spb*1.8,'sawtooth',.28,mus); tone(BASS[bar]/2,t,spb*1.8,'square',.12,mus); }
-      if(bar%2===1&&RIFF[s]){ tone(RIFF[s]*(BASS[bar]/110),t,spb*1.5,'square',.05,mus); }
+      if(s===4||s===12) drum(t,62,40,.7,1,mus,300);          // surdo de primeira (marcação forte)
+      if(s===0||s===8) drum(t,78,45,.45,.55,mus,300);         // surdo de segunda
+      if(s===14&&b16%2===1) drum(t,78,45,.3,.5,mus,300);
+      if(CAIXA[s]) snare(t,s%4===0?.22:.12,mus);              // caixa
+      shaker(t,s%2===0?.12:.07,mus);                          // chocalho
+      if(b16%4===3&&(s===10||s===11||s===13)) drum(t,190,120,.18,.5,mus,2200); // repique
     } else {
-      // pisa, pisa, palma
-      if(s===0||s===4){ tone(120,t,.32,'sine',1,mus,40); noise(t,.1,'lowpass',500,null,.4,1,mus); }
-      if(s===8){ for(let k=0;k<4;k++) noise(t+k*.008,.16,'bandpass',1500+k*300,null,.5,1,mus); }
-      if(s===12){ tone(220,t,spb*3,'sawtooth',.2,mus,440); }
+      if(s===0||s===4) drum(t,110,40,.38,1,mus,500);
+      if(s===8) clap(t,.55,mus);
     }
-    if(s===0&&b16%2===0){ noise(t,spb*32,'bandpass',900+Math.random()*600,null,.09,.5,mus,1); }
+    if(s===0&&b16%2===0) crowd(t,spb*32+.6,.035,mus);
     nextT+=spb; step++;
   }
 }
