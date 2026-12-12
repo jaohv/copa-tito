@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copa Tito 2026</title>
+<meta name="description" content="Placar ao vivo de uma gincana com quatro times, feito para ficar na TV. Uma tela de ranking mostra barras de pontos por time e as últimas provas; uma tela de admin registra a colocação de cada prova (1º a 4º) com pontos configuráveis. Estilo placar de estádio, fundo preto com vermelho da marca e cores fortes por time.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1A1A1A;--bg2:#2A2A2A;--line:#373737;--ink:#E9E9E9;--mute:#999999;--acc:#F44336;--main:#CF1C1C;--wolf:#A80F0F}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 3vw;padding:14px clamp(16px,3vw,40px);border-bottom:4px solid var(--wolf);background:#1A1A1A}
+h1{font:400 4.2vw/1.05 Anton,Impact,sans-serif;font:400 clamp(30px,4.2vw,56px)/1.05 Anton,Impact,sans-serif;margin:0;letter-spacing:.5px}
+h1 span{color:var(--acc)}
+nav{display:flex;gap:8px}
+nav a{color:var(--ink);text-decoration:none;padding:10px 16px;border-radius:999px;border:2px solid var(--line);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current]{background:var(--main);color:#fff;border-color:var(--main)}
+#tvbtn{background:none;border:2px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:700;min-height:44px}
+main{padding:3vw;padding:clamp(16px,3vw,40px);max-width:1600px;margin:0 auto}
+.status{color:var(--mute);font-size:15px;margin:0 0 12px}
+.status.err{color:var(--acc)}
+/* placar */
+#rank{display:grid;gap:1.6vh;gap:clamp(10px,1.6vh,18px)}
+.row{display:grid;grid-template-columns:6vw minmax(0,1fr) 11vw;grid-template-columns:clamp(50px,6vw,100px) minmax(0,1fr) clamp(90px,11vw,190px);align-items:center;gap:1.5vw;gap:clamp(10px,1.5vw,24px);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.pos{font:400 5.5vw/1 Anton,sans-serif;font:400 clamp(36px,5.5vw,88px)/1 Anton,sans-serif;color:var(--mute);text-align:center}
+.row:first-child .pos{color:var(--acc)}
+.bar{position:relative;height:13vh;height:clamp(64px,13vh,140px);background:var(--bg2);border-radius:14px;overflow:hidden;border:2px solid var(--line)}
+.fill{position:absolute;top:0;left:0;bottom:0;background:var(--c);transition:width .8s cubic-bezier(.2,.8,.2,1);min-width:8px}
+.name{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;gap:14px;padding:0 2vw;padding:0 clamp(12px,2vw,28px);font:700 3vw/1.05 Barlow,sans-serif;font:700 clamp(20px,3vw,46px)/1.05 Barlow,sans-serif;color:#fff;text-shadow:0 2px 6px #0008}
+.name svg{width:5vw;width:clamp(38px,5vw,78px);height:auto;flex:none}
+.pts{font:400 6.5vw/1 Anton,sans-serif;font:400 clamp(44px,6.5vw,110px)/1 Anton,sans-serif;text-align:right}
+.pts small{display:block;font:600 1.1vw/1 Barlow,sans-serif;font:600 clamp(13px,1.1vw,18px)/1 Barlow,sans-serif;color:var(--mute);margin-top:4px}
+.row.flash .bar{animation:flash 1.6s ease}
+@keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 6px var(--acc)}}
+#feed{margin-top:3vh;margin-top:clamp(18px,3vh,36px);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#feed h2{font:400 1.8vw/1 Anton,sans-serif;font:400 clamp(18px,1.8vw,28px)/1 Anton,sans-serif;margin:0 8px 0 0;color:var(--acc)}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--bg2);border:2px solid var(--line);border-radius:999px;padding:8px 16px;font-size:1.3vw;font-size:clamp(15px,1.3vw,21px)}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+/* admin */
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bg2);border:2px solid var(--line);border-radius:16px;padding:2vw;padding:clamp(16px,2vw,26px)}
+h2{font:400 26px/1.1 Anton,sans-serif;margin:0 0 14px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input[type=text],input[type=number]{width:100%;font-size:17px;padding:12px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);min-height:48px}
+.place{display:grid;grid-template-columns:44px minmax(0,1fr) 76px;gap:8px;align-items:center;margin-bottom:8px}
+.pl{font:400 26px/1 Anton,sans-serif;text-align:center}
+.place:first-child .pl{color:var(--acc)}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:3px solid transparent;background:var(--c);color:#fff;font-weight:700;font-size:13px;min-height:56px;text-shadow:0 1px 3px #0008;opacity:.4}
+.tbtn svg{width:28px;flex:none}
+.tbtn[aria-pressed=true]{border-color:#fff;opacity:1}
+.place input{width:100%;font-size:17px;padding:10px 6px;border-radius:10px;border:2px solid var(--line);background:var(--bg);min-height:48px;text-align:center}
+.presets button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+label .t{font-weight:400}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.presets button{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px}
+.go{margin-top:18px;width:100%;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:19px;min-height:54px}
+.go:disabled{opacity:.5;cursor:not-allowed}
+.msg{min-height:1.5em;margin:10px 0 0;color:var(--mute)}
+.list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;background:var(--bg);border-radius:10px}
+.list .p{font:400 22px/1 Anton,sans-serif}
+.list .t{font-size:14px;color:var(--mute)}
+.del{background:none;border:2px solid #8B2828;color:#F44336;border-radius:8px;min-height:44px;min-width:44px;padding:0 10px}
+.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.tot div{background:var(--bg);border-radius:10px;padding:8px 12px;border-left:6px solid var(--c)}
+.tot b{font:400 26px/1 Anton,sans-serif;display:block}
+[hidden]{display:none!important}
+body.tv header nav,body.tv #tvbtn{opacity:0;transition:opacity .3s}
+body.tv header:hover nav,body.tv header:hover #tvbtn{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>COPA TITO <span>2026</span></h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <nav><a href="#placar" id="nav-placar">Placar</a><a href="#admin" id="nav-admin">Admin</a></nav>
+    <button id="tvbtn" type="button">Tela cheia</button>
+  </div>
+</header>
+
+<main id="v-placar">
+  <p class="status" id="st1">Conectando ao placar…</p>
+  <div id="rank"></div>
+  <div id="feed"></div>
+</main>
+
+<main id="v-admin" hidden>
+  <p class="status" id="st2">Conectando…</p>
+  <div class="card" id="login" hidden style="max-width:440px">
+    <h2>Entrar no admin</h2>
+    <p>Só a conta Google do organizador consegue lançar pontos.</p>
+    <button class="go" type="button" id="gbtn">Entrar com Google</button>
+    <p class="msg" id="lmsg" role="status"></p>
+  </div>
+  <div class="grid" id="adm" hidden>
+    <form class="card" id="form">
+      <h2>Registrar resultado</h2>
+      <label for="prova">Prova</label>
+      <input type="text" id="prova" maxlength="60" placeholder="Ex.: Corrida do saco" autocomplete="off">
+      <label>Pontuação</label>
+      <div class="presets" id="presets"></div>
+      <label>Colocação <span class="t">(toque no time de cada lugar; deixe vazio o que não se aplica)</span></label>
+      <div id="places"></div>
+      <button class="go" id="save" type="submit" disabled>Lançar pontos</button>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+    <section class="card">
+      <h2>Totais</h2>
+      <div class="tot" id="tot"></div>
+      <h2>Provas lançadas</h2>
+      <p class="t" style="margin:-8px 0 10px"><button type="button" id="sair" class="del" style="border-color:var(--line);color:var(--mute)">Sair do admin</button></p>
+      <ul class="list" id="hist"></ul>
+    </section>
+  </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// Cole aqui a configuração do app web do Firebase (Console > Configurações do projeto > Seus apps)
+const FIREBASE_CONFIG={apiKey:'AIzaSyAEHkbS63MLQOTyPvKJGzEMOHCFSLV5zgI',authDomain:'copa-tito-placar.firebaseapp.com',databaseURL:'https://copa-tito-placar-default-rtdb.firebaseio.com',projectId:'copa-tito-placar',appId:'1:282608745125:web:04c3283193f2dc0c202b4c'};
+{
+const ICON={
+ polvos:'<svg viewBox="0 0 64 64"><ellipse cx="32" cy="24" rx="18" ry="17" fill="#fff"/><path d="M15 34c-4 10-10 12-10 18 6 0 10-8 14-14M23 38c-2 10-6 14-4 20 5-2 7-10 8-18M33 40c0 9 0 13 3 18 3-4 2-11 1-18M41 38c2 8 5 13 10 16 1-6-4-11-6-18M48 33c5 7 9 9 12 14-6 2-11-4-14-10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="25" cy="24" r="4"/><circle cx="39" cy="24" r="4"/></svg>',
+ gavioes:'<svg viewBox="0 0 64 64"><path d="M4 22c12-2 20 2 28 10 8-8 16-12 28-10-6 4-10 8-14 14l-6 2-4 10h-8l-4-10-6-2C14 30 10 26 4 22z" fill="#fff"/><path d="M28 18c2-6 10-6 12 0l-6 6z" fill="#fff"/><circle cx="33" cy="16" r="1.6"/></svg>',
+ urubus:'<svg viewBox="0 0 64 64"><path d="M2 30c10-8 20-8 30 0 10-8 20-8 30 0-8 2-14 6-18 12H20C16 36 10 32 2 30z" fill="#fff"/><circle cx="32" cy="20" r="7" fill="#fff"/><path d="M38 20l8 3-8 2z" fill="#fff"/><circle cx="34" cy="18" r="1.6"/></svg>',
+ rinos:'<svg viewBox="0 0 64 64"><path d="M6 44c0-12 10-20 24-20h10l8-12 3 14c5 3 9 8 9 14v8H48l-2 6h-7l-1-6H22l-1 6h-7l-2-6H6z" fill="#fff"/><path d="M50 30l8-6-2 10z" fill="#fff"/><circle cx="46" cy="34" r="2"/></svg>'
+};
+const TEAMS=[
+ {id:'polvos',nome:'Polvos do Produto',curto:'Polvos',c:'#C8372D'},
+ {id:'gavioes',nome:'Gaviões do TO',curto:'Gaviões',c:'#e08a00'},
+ {id:'urubus',nome:'Urubus da Qualidade',curto:'Urubus',c:'#5A5A5A'},
+ {id:'rinos',nome:'Rinocerontes do Desenvolvimento',curto:'Rinos',c:'#1f6fd1'}
+];
+const byId={}; TEAMS.forEach(t=>{byId[t.id]=t;});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+let provas=[];      // [{id,nome,time,pontos,em}]
+let db=null, prevTotals=null;
+const place=[null,null,null,null];
+
+/* ---- rotas ---- */
+function setCur(el,on){ if(on) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); }
+function route(){
+  const v=location.hash==='#admin'?'admin':'placar';
+  $('v-placar').hidden=v!=='placar';
+  $('v-admin').hidden=v!=='admin';
+  setCur($('nav-placar'),v==='placar');
+  setCur($('nav-admin'),v==='admin');
+  document.body.classList.toggle('tv',v==='placar');
+}
+addEventListener('hashchange',route);route();
+
+$('tvbtn').addEventListener('click',async()=>{
+  try{ if(document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }catch(e){}
+});
+
+/* ---- cálculos ---- */
+function totals(){
+  const t={}; TEAMS.forEach(x=>{t[x.id]={pts:0,vit:0};});
+  for(const p of provas) for(const r of p.res){ if(!t[r.time]) continue; t[r.time].pts+=r.pontos; if(r.pos===1&&r.pontos>0) t[r.time].vit++; }
+  return t;
+}
+
+/* ---- placar (TV) ---- */
+const rank=$('rank');
+rank.innerHTML=TEAMS.map(t=>`<div class="row" id="r-${t.id}" style="--c:${t.c}">
+  <div class="pos">–</div>
+  <div class="bar"><div class="fill" style="width:0"></div><div class="name">${ICON[t.id]}<span>${esc(t.nome)}</span></div></div>
+  <div class="pts">0<small>0 vitórias</small></div></div>`).join('');
+
+function renderPlacar(){
+  const tot=totals();
+  const order=[...TEAMS].sort((a,b)=>tot[b.id].pts-tot[a.id].pts||a.nome.localeCompare(b.nome));
+  const max=Math.max(1,...TEAMS.map(t=>tot[t.id].pts));
+  const rows=TEAMS.map(t=>$('r-'+t.id));
+  // FLIP: posição antes
+  const before=new Map(rows.map(r=>[r,r.getBoundingClientRect().top]));
+  let pos=0,last=null;
+  order.forEach((t,i)=>{
+    const r=$('r-'+t.id), v=tot[t.id];
+    if(v.pts!==last){pos=i+1;last=v.pts;}
+    r.querySelector('.pos').textContent=pos+'º';
+    r.querySelector('.fill').style.width=Math.max(0,v.pts)/max*100+'%';
+    r.querySelector('.pts').firstChild.textContent=v.pts;
+    r.querySelector('small').textContent=v.vit+(v.vit===1?' vitória':' vitórias');
+    if(prevTotals && prevTotals[t.id].pts!==v.pts){ r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); }
+    rank.appendChild(r);
+  });
+  for(const r of rows){
+    const d=before.get(r)-r.getBoundingClientRect().top;
+    if(d){ r.style.transition='none'; r.style.transform=`translateY(${d}px)`; requestAnimationFrame(()=>{ r.style.transition=''; r.style.transform=''; }); }
+  }
+  prevTotals=tot;
+  const recent=[...provas].sort((a,b)=>b.em-a.em).slice(0,5);
+  $('feed').innerHTML=recent.length?'<h2>Últimas provas</h2>'+recent.map(p=>{const w=p.res.find(r=>r.pos===1)||p.res[0]; const t=byId[w&&w.time]||{c:'#888',curto:'?'};
+    return `<span class="chip" style="--c:${t.c}"><span class="dot"></span><b>${esc(p.nome)}</b>&nbsp;${p.res.length>1?'1º ':''}${esc(t.curto)} ${w&&w.pontos>=0?'+':''}${esc(w?w.pontos:0)}</span>`}).join(''):'';
+}
+
+/* ---- admin ---- */
+const PRESETS=[{n:'5 · 3 · 2 · 1',v:[5,3,2,1]},{n:'Só vencedor (10)',v:[10,0,0,0]},{n:'10 · 6 · 4 · 2',v:[10,6,4,2]}];
+let pts=[5,3,2,1];
+try{ const v=JSON.parse(localStorage.getItem('copa-pts')); if(Array.isArray(v)&&v.length===4) pts=v.map(n=>Number(n)||0); }catch(e){}
+$('places').innerHTML=[0,1,2,3].map(i=>`<div class="place" data-i="${i}"><span class="pl">${i+1}º</span><div class="mini">${TEAMS.map(t=>`<button type="button" class="tbtn" data-t="${t.id}" aria-pressed="false" aria-label="${i+1}º lugar: ${esc(t.nome)}" style="--c:${t.c}">${ICON[t.id]}<span>${esc(t.curto)}</span></button>`).join('')}</div><input type="number" step="1" aria-label="Pontos do ${i+1}º lugar" value="${pts[i]}"></div>`).join('');
+$('presets').innerHTML=PRESETS.map((p,i)=>`<button type="button" data-p="${i}">${p.n}</button>`).join('');
+const rowsEl=[...$('places').children];
+function paint(){
+  rowsEl.forEach((r,i)=>{ for(const b of r.querySelectorAll('.tbtn')) b.setAttribute('aria-pressed',String(place[i]===b.dataset.t)); r.querySelector('input').value=pts[i]; });
+  for(const b of $('presets').children){ const v=PRESETS[b.dataset.p].v; b.setAttribute('aria-pressed',String(v.every((n,i)=>n===pts[i]))); }
+  canSave();
+}
+function savePts(){ try{ localStorage.setItem('copa-pts',JSON.stringify(pts)); }catch(e){} }
+$('places').addEventListener('click',e=>{
+  const b=e.target.closest('.tbtn'); if(!b) return;
+  const i=Number(b.closest('.place').dataset.i), t=b.dataset.t;
+  if(place[i]===t){ place[i]=null; } else { for(let k=0;k<4;k++) if(place[k]===t) place[k]=null; place[i]=t; }
+  paint();
+});
+$('places').addEventListener('input',e=>{
+  if(e.target.tagName!=='INPUT') return;
+  const i=Number(e.target.closest('.place').dataset.i); pts[i]=Math.round(Number(e.target.value))||0; savePts();
+  for(const b of $('presets').children){ const v=PRESETS[b.dataset.p].v; b.setAttribute('aria-pressed',String(v.every((n,k)=>n===pts[k]))); }
+  canSave();
+});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; pts=[...PRESETS[b.dataset.p].v]; savePts(); for(let k=0;k<4;k++) if(!pts[k]) place[k]=null; paint();});
+$('prova').addEventListener('input',canSave);
+function chosen(){ return place.map((t,i)=>t?{pos:i+1,time:t,pontos:pts[i]}:null).filter(Boolean); }
+function canSave(){ $('save').disabled=!(db&&$('prova').value.trim()&&chosen().length); }
+
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault(); if($('save').disabled) return;
+  const res=chosen();
+  const data={nome:$('prova').value.trim().slice(0,60),resultados:res,em:Date.now()};
+  $('save').disabled=true; $('msg').textContent='Salvando…';
+  try{
+    await db.collection('provas').add(data);
+    $('msg').textContent='✔ '+data.nome+': '+res.map(r=>`${r.pos}º ${byId[r.time].curto} ${r.pontos>=0?'+':''}${r.pontos}`).join(', ');
+    $('prova').value=''; place.fill(null); paint();
+  }catch(err){
+    $('msg').textContent=err&&/permission/i.test(String(err.code||err.message))?'Este usuário não tem permissão para lançar pontos.':'Não deu para salvar. Tente de novo.';
+  }
+  canSave();
+});
+paint();
+
+$('hist').addEventListener('click',async e=>{
+  const b=e.target.closest('.del'); if(!b) return;
+  if(b.dataset.ok!=='1'){ b.dataset.ok='1'; b.textContent='Confirmar?'; setTimeout(()=>{ if(b.isConnected){b.dataset.ok='';b.textContent='Apagar';} },4000); return; }
+  b.disabled=true;
+  try{ await db.doc('provas/'+b.dataset.id).delete(); }catch(err){ b.disabled=false; $('msg').textContent='Não deu para apagar.'; }
+});
+
+function renderAdmin(){
+  const tot=totals();
+  $('tot').innerHTML=[...TEAMS].sort((a,b)=>tot[b.id].pts-tot[a.id].pts).map(t=>`<div style="--c:${t.c}"><b>${tot[t.id].pts}</b>${esc(t.nome)}</div>`).join('');
+  const list=[...provas].sort((a,b)=>b.em-a.em);
+  $('hist').innerHTML=list.length?list.map(p=>{const w=p.res.find(r=>r.pos===1)||p.res[0]; const t=byId[w&&w.time]||{c:'#888'};
+    const h=new Date(p.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    const det=p.res.map(r=>`${r.pos}º ${esc((byId[r.time]||{curto:'?'}).curto)} ${r.pontos>=0?'+':''}${esc(r.pontos)}`).join(' · ');
+    return `<li><span class="dot" style="--c:${t.c}"></span><div><div>${esc(p.nome)}</div><div class="t">${det} · ${h}</div></div><button type="button" class="del" data-id="${esc(p.id)}">Apagar</button></li>`}).join('')
+    :'<li style="display:block" class="t">Nenhuma prova lançada ainda.</li>';
+}
+
+function render(){ renderPlacar(); renderAdmin(); }
+render();
+
+/* ---- banco (Firebase Realtime Database) ---- */
+function setStatus(txt,err){ ['st1','st2'].forEach(id=>{ const el=$(id); el.textContent=txt; el.className='status'+(err?' err':''); el.hidden=!txt; }); }
+const timer=setTimeout(()=>setStatus('Não consegui alcançar o placar ainda. Verifique a internet; ele atualiza sozinho quando voltar.',true),10000);
+if(!window.firebase||!FIREBASE_CONFIG.apiKey){ clearTimeout(timer); setStatus('Placar ainda não configurado.',true); }
+else{
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const rdb=firebase.database(), auth=firebase.auth();
+  rdb.ref('provas').on('value',snap=>{
+    clearTimeout(timer); setStatus('');
+    const v=snap.val()||{};
+    provas=Object.keys(v).map(id=>{const x=v[id]||{};
+      const raw=Array.isArray(x.resultados)?x.resultados:[];
+      const res=raw.map(r=>({pos:Number(r&&r.pos)||1,time:String(r&&r.time||''),pontos:Number(r&&r.pontos)||0})).sort((a,b)=>a.pos-b.pos);
+      return {id:id,nome:String(x.nome||''),res:res,em:Number(x.em)||0};});
+    render();
+  },()=>{ clearTimeout(timer); setStatus('Sem acesso ao placar.',true); });
+  const writer={
+    collection:()=>({add:data=>rdb.ref('provas').push(data)}),
+    doc:p=>({delete:()=>rdb.ref(p).remove()})
+  };
+  auth.onAuthStateChanged(u=>{
+    db=u?writer:null;
+    $('login').hidden=!!u; $('adm').hidden=!u;
+    canSave();
+  });
+  const prov=new firebase.auth.GoogleAuthProvider();
+  auth.getRedirectResult().catch(()=>{ $('lmsg').textContent='Não deu para entrar. Tente de novo.'; });
+  $('gbtn').addEventListener('click',()=>{
+    $('lmsg').textContent='Abrindo login do Google…';
+    auth.signInWithPopup(prov).then(()=>{ $('lmsg').textContent=''; }).catch(err=>{
+      if(err&&/popup/i.test(err.code||'')) auth.signInWithRedirect(prov);
+      else $('lmsg').textContent='Não deu para entrar. Tente de novo.';
+    });
+  });
+  $('sair').addEventListener('click',()=>auth.signOut());
+}
+}
+</script>
+</body>
+</html>
