@@ -587,7 +587,31 @@ function sched(){
 }
 
 /* ---- demonstração: ?demo ---- */
-if(/[?&]demo=final/.test(location.search)){
+function demoProva(nome,leaderWins){
+  const lead=shown.length?ranking(shown)[0].t.id:null;
+  let order=TEAMS.map(t=>t.id).filter(x=>x!==lead).sort(()=>Math.random()-.5);
+  if(lead){ if(leaderWins) order.unshift(lead); else order.push(lead); }
+  const p={id:'demo'+Date.now()+Math.random(),nome:nome,em:Date.now(),res:order.map((t,i)=>({pos:i+1,time:t,pontos:(leaderWins?[5,3,2,1]:[12,6,3,0])[i]}))};
+  if(known===null) known={};
+  known[p.id]=1; provas=provas.concat([p]); onNew(p); render();
+}
+async function untilIdle(){ await wait(500); while(busy||queue.length) await wait(300); }
+if(/[?&]demo=tudo/.test(location.search)){
+  const b=document.createElement('button'); b.id='demob'; b.type='button'; b.textContent='Iniciar demonstração completa (com som)';
+  b.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:80;background:#F44336;color:#fff;border:0;border-radius:999px;padding:22px 34px;font:700 24px Barlow,sans-serif;box-shadow:0 10px 40px #000c;cursor:pointer';
+  document.body.appendChild(b); b.focus();
+  b.addEventListener('click',async()=>{
+    b.remove(); initAudio(); $('snd').hidden=true;
+    if(!provas.length) demoProva('Cabo de guerra',true);
+    await wait(6000);                    // trilha sozinha
+    demoProva('Corrida do ovo na colher',true); await untilIdle();   // prova normal
+    await wait(4000);
+    demoProva('Pique-bandeira',false); await untilIdle();            // prova com VIRADA
+    await wait(5000);
+    onFinal({revelado:true},false);                                  // campeão
+  });
+}
+else if(/[?&]demo=final/.test(location.search)){
   setTimeout(()=>{ if(!provas.length){ const ids=TEAMS.map(t=>t.id); for(let k=0;k<6;k++){ const o=ids.slice().sort(()=>Math.random()-.5); provas.push({id:'d'+k,nome:'Prova '+(k+1),em:k,res:o.map((t,i)=>({pos:i+1,time:t,pontos:[5,3,2,1][i]}))}); } render(); } onFinal({revelado:true},false); },2500);
 }
 else if(/[?&]demo/.test(location.search)){
