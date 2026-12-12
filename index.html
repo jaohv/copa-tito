@@ -109,7 +109,7 @@ body.tv header:hover nav,body.tv header:hover #tvbtn{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* campeão */
 #champ{position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;background:#000;overflow:hidden;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center}
-#champ canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+#champ canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:3}
 #champ .spot{position:absolute;width:70vmax;height:70vmax;left:50%;top:50%;margin:-35vmax 0 0 -35vmax;border-radius:50%;background:radial-gradient(circle,#ffffff22,transparent 60%);animation:sweep 3.2s ease-in-out infinite alternate;opacity:0;transition:opacity 1s}
 #champ.sus .spot{opacity:1}
 @keyframes sweep{0%{transform:translate(-30vw,-10vh)}100%{transform:translate(30vw,8vh)}}
@@ -420,7 +420,7 @@ function winHTML(rk){
   const top=rk.filter(x=>x.pos===1);
   const c=top[0].t.c;
   const nm=top.map(x=>`<span>${ICON[x.t.id]}${esc(x.t.nome)}</span>`).join('<span>&amp;</span>');
-  const rest=rk.filter(x=>x.pos!==1).map(x=>`<div style="--c:${x.t.c}">${x.pos}º ${esc(x.t.nome)} · ${x.pts} pts</div>`).join('');
+  const rest=rk.filter(x=>x.pos!==1).map(x=>`<div style="--c:${x.t.c}">${x.pos}º ${esc(x.t.nome)} · ${x.pts} ${Math.abs(x.pts)===1?'pt':'pts'}</div>`).join('');
   return {c:c,html:`${TROFEU}<div class="lbl">${top.length>1?'CAMPEÕES · EMPATE':'CAMPEÃO DA COPA TITO 2026'}</div><div class="nm">${nm}</div><div class="st">${top[0].pts} pontos · ${top[0].vit} ${top[0].vit===1?'vitória':'vitórias'}</div><div class="pod">${rest}</div>`};
 }
 async function showChampion(animated){
